@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Load and Trim Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .font-mono-num {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .sheet-cell {
+            border: 1px solid #94a3b8;
+        }
+        .section-bar {
+            background-color: #334155;
+            color: #ffffff;
+            letter-spacing: 0.08em;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #ffffff;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-900 p-3 sm:p-6">
+    <div class="max-w-4xl mx-auto space-y-4">
+
+        <!-- Header -->
+        <header class="bg-slate-800 text-white rounded-xl p-4 sm:p-5 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">SHP • SHIRPUR</span>
+                    <span id="typeBadge" class="text-xs font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">C172S</span>
+                </div>
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight mt-0.5">Load &amp; Trim Calculator</h1>
+                <p class="text-xs text-slate-300 mt-0.5">AVGAS 100LL SG: <span class="font-mono-num font-semibold text-white">0.72</span> • Max Baggage A+B: <span class="font-mono-num font-semibold text-white">54 kg</span> • CG Range: <span class="font-mono-num font-semibold text-white">88.9 – 120.14 cm</span></p>
+            </div>
+            <div class="flex items-center gap-2 no-print">
+                <button id="clearBtn" type="button" class="px-3.5 py-2 rounded-lg bg-slate-600 hover:bg-slate-500 active:bg-slate-700 text-xs font-bold text-white transition shadow-sm cursor-pointer">
+                    Clear Inputs
+                </button>
+            </div>
+        </header>
+
+        <!-- Aircraft Selector -->
+        <section class="bg-white rounded-xl p-4 shadow-sm border border-slate-300 no-print">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                <div>
+                    <label for="aircraftSelect" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600 mb-1">Select Aircraft</label>
+                    <select id="aircraftSelect" class="w-full text-sm font-bold bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="VT-AMR">VT-AMR (Cessna C172S)</option>
+                        <option value="VT-CHI">VT-CHI (Cessna C172S)</option>
+                        <option value="RCP">RCP (Cessna C172R)</option>
+                        <option value="MRP">MRP (Cessna C172R)</option>
+                    </select>
+                </div>
+                <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                    <span class="font-bold text-slate-600">MAX AUW:</span>
+                    <span id="maxAuwDisplay" class="font-mono-num font-extrabold text-sm text-slate-900">1157.7 kg</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- LOAD & TRIM SHEET -->
+        <main class="bg-white rounded-xl shadow-md border-2 border-slate-600 overflow-hidden">
+            <div class="section-bar px-4 py-2 flex items-center justify-between">
+                <h2 class="text-sm sm:text-base font-extrabold uppercase">LOAD &amp; TRIM SHEET</h2>
+                <span id="sheetAcLabel" class="text-[11px] font-mono-num font-bold px-2 py-0.5 rounded bg-slate-600 text-slate-100">VT-AMR (S)</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-xs sm:text-sm">
+                    <thead>
+                        <tr class="bg-slate-200 text-slate-900 font-extrabold uppercase">
+                            <th class="sheet-cell px-2 py-2.5 text-center w-10">S/N</th>
+                            <th class="sheet-cell px-3 py-2.5 text-left">PARTICULARS</th>
+                            <th class="sheet-cell px-3 py-2.5 text-right w-40">WEIGHT (kg)</th>
+                            <th class="sheet-cell px-3 py-2.5 text-center w-28">ARM (cm)</th>
+                            <th class="sheet-cell px-3 py-2.5 text-right w-36">MOMENT (kg·cm)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- 1. EMPTY WEIGHT -->
+                        <tr class="bg-slate-50">
+                            <td class="sheet-cell px-2 py-2 text-center font-bold">1</td>
+                            <td class="sheet-cell px-3 py-2 font-bold">EMPTY WEIGHT *</td>
+                            <td id="ewWt" class="sheet-cell px-3 py-2 text-right font-mono-num font-bold">767.39</td>
+                            <td id="ewArm" class="sheet-cell px-3 py-2 text-center font-mono-num">104.90</td>
+                            <td id="ewMom" class="sheet-cell px-3 py-2 text-right font-mono-num font-semibold">—</td>
+                        </tr>
+
+                        <!-- 2. REMOVABLE WEIGHT -->
+                        <tr class="bg-slate-50">
+                            <td class="sheet-cell px-2 py-2 text-center font-bold">2</td>
+                            <td class="sheet-cell px-3 py-2 font-bold">REMOVABLE WEIGHT * (R.WT)</td>
+                            <td id="rwWt" class="sheet-cell px-3 py-2 text-right font-mono-num font-bold">2.50</td>
+                            <td id="rwArm" class="sheet-cell px-3 py-2 text-center font-mono-num">312.42</td>
+                            <td id="rwMom" class="sheet-cell px-3 py-2 text-right font-mono-num font-semibold">—</td>
+                        </tr>
+
+                        <!-- 3. FUEL ON BOARD -->
+                        <tr>
+                            <td class="sheet-cell px-2 py-2 text-center font-bold">3</td>
+                            <td class="sheet-cell px-3 py-2 font-bold">
+                                <div class="flex flex-wrap items-center justify-between gap-1">
+                                    <span>FUEL ON BOARD</span>
+                                    <span class="text-[10px] font-normal text-slate-500 no-print">(enter kg or use Ltr)</span>
+                                </div>
+                            </td>
+                            <td class="sheet-cell px-2 py-1.5 bg-amber-50/40">
+                                <div class="flex items-center gap-1">
+                                    <input id="fuelWt" type="number" step="0.1" min="0" placeholder="kg" class="w-full font-mono-num font-bold text-right bg-white border border-amber-400 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                            </td>
+                            <td class="sheet-cell px-3 py-2 text-center font-mono-num">121.92</td>
+                            <td id="fuelMom" class="sheet-cell px-3 py-2 text-right font-mono-num font-semibold">0.00</td>
+                        </tr>
+
+                        <!-- 4. PILOT & PASSENGER FRONT -->
+                        <tr>
+                            <td class="sheet-cell px-2 py-2 text-center font-bold">4</td>
+                            <td class="sheet-cell px-3 py-2 font-bold">
+                                PILOT &amp; PASSENGER (FRONT)
+                                <div class="grid grid-cols-2 gap-1.5 mt-1 no-print">
+                                    <input id="frontLH" type="number" step="0.5" min="0" placeholder="LH (kg)" class="w-full font-mono-num text-xs bg-white border border-slate-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <input id="frontRH" type="number" step="0.5" min="0" placeholder="RH (kg)" class="w-full font-mono-num text-xs bg-white border border-slate-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                            </td>
+                            <td id="frontTotal" class="sheet-cell px-3 py-2 text-right font-mono-num font-bold bg-slate-50/60">0.00</td>
+                            <td class="sheet-cell px-3 py-2 text-center font-mono-num">93.98</td>
+                            <td id="frontMom" class="sheet-cell px-3 py-2 text-right font-mono-num font-semibold">0.00</td>
+                        </tr>
+
+                        <!-- 5. PASSENGER REAR -->
+                        <tr>
+                            <td class="sheet-cell px-2 py-2 text-center font-bold">5</td>
+                            <td class="sheet-cell px-3 py-2 font-bold">
+                                PASSENGER (REAR)
+                                <div class="grid grid-cols-2 gap-1.5 mt-1 no-print">
+                                    <input id="rearLH" type="number" step="0.5" min="0" placeholder="LH (kg)" class="w-full font-mono-num text-xs bg-white border border-slate-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <input id="rearRH" type="number" step="0.5" min="0" placeholder="RH (kg)" class="w-full font-mono-num text-xs bg-white border border-slate-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                            </td>
+                            <td id="rearTotal" class="sheet-cell px-3 py-2 text-right font-mono-num font-bold bg-slate-50/60">0.00</td>
+                            <td class="sheet-cell px-3 py-2 text-center font-mono-num">185.42</td>
+                            <td id="rearMom" class="sheet-cell px-3 py-2 text-right font-mono-num font-semibold">0.00</td>
+                        </tr>
+
+                        <!-- 6A. BAGGAGE AREA A -->
+                        <tr>
+                            <td class="sheet-cell px-2 py-2 text-center font-bold" rowspan="2">6</td>
+                            <td class="sheet-cell px-3 py-2 font-bold">BAGGAGE (AREA A)</td>
+                            <td class="sheet-cell px-2 py-1.5 bg-amber-50/40">
+                                <input id="bagA" type="number" step="0.5" min="0" placeholder="kg" class="w-full font-mono-num font-bold text-right bg-white border border-amber-400 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            </td>
+                            <td class="sheet-cell px-3 py-2 text-center font-mono-num">214.30</td>
+                            <td id="bagAMom" class="sheet-cell px-3 py-2 text-right font-mono-num font-semibold">0.00</td>
+                        </tr>
+
+                        <!-- 6B. BAGGAGE AREA B -->
+                        <tr>
+                            <td class="sheet-cell px-3 py-2 font-bold">BAGGAGE (AREA B)</td>
+                            <td class="sheet-cell px-2 py-1.5 bg-amber-50/40">
+                                <input id="bagB" type="number" step="0.5" min="0" placeholder="kg" class="w-full font-mono-num font-bold text-right bg-white border border-amber-400 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            </td>
+                            <td class="sheet-cell px-3 py-2 text-center font-mono-num">312.42</td>
+                            <td id="bagBMom" class="sheet-cell px-3 py-2 text-right font-mono-num font-semibold">0.00</td>
+                        </tr>
+
+                        <!-- 7. FUEL ALLOWANCE (SUBTRACTED) -->
+                        <tr>
+                            <td class="sheet-cell px-2 py-2 text-center font-bold">7</td>
+                            <td class="sheet-cell px-3 py-2 font-bold">
+                                FUEL ALLOWANCE <span class="text-[10px] font-semibold text-rose-700">(−)</span>
+                            </td>
+                            <td class="sheet-cell px-2 py-1.5 bg-rose-50/40">
+                                <input id="fuelAllow" type="number" step="0.1" min="0" placeholder="kg" class="w-full font-mono-num font-bold text-right bg-white border border-rose-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-rose-500">
+                            </td>
+                            <td class="sheet-cell px-3 py-2 text-center font-mono-num">121.92</td>
+                            <td id="fuelAllowMom" class="sheet-cell px-3 py-2 text-right font-mono-num font-semibold text-rose-700">0.00</td>
+                        </tr>
+
+                        <!-- 8. TOTAL -->
+                        <tr class="bg-slate-200 font-extrabold text-slate-900">
+                            <td class="sheet-cell px-2 py-2.5 text-center">8</td>
+                            <td class="sheet-cell px-3 py-2.5">TOTAL (TAKE-OFF)</td>
+                            <td id="totalWt" class="sheet-cell px-3 py-2.5 text-right font-mono-num text-base">—</td>
+                            <td class="sheet-cell px-3 py-2.5 text-center font-mono-num">-----</td>
+                            <td id="totalMom" class="sheet-cell px-3 py-2.5 text-right font-mono-num text-base">—</td>
+                        </tr>
+
+                        <!-- 9. C.G. OF THE AIRCRAFT -->
+                        <tr class="bg-emerald-50/60">
+                            <td class="sheet-cell px-2 py-3 text-center font-extrabold">9</td>
+                            <td class="sheet-cell px-3 py-3 font-extrabold text-slate-900">C.G. OF THE AIRCRAFT</td>
+                            <td class="sheet-cell px-3 py-3 text-center text-[11px] font-semibold text-slate-600" colspan="2">
+                                TOTAL MOMENT ÷ TOTAL WEIGHT
+                            </td>
+                            <td id="cgDisplay" class="sheet-cell px-3 py-3 text-right font-mono-num font-extrabold text-lg text-emerald-900">—</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Reference Bar -->
+            <div class="grid grid-cols-1 md:grid-cols-2 border-t-2 border-slate-600 bg-slate-50 text-xs">
+                <div class="p-3 border-b md:border-b-0 md:border-r border-slate-300 space-y-1">
+                    <div class="font-bold">AVGAS 100LL Specific Gravity: <span class="font-mono-num">0.72</span></div>
+                    <div class="font-bold">MAX AUW: <span id="refMaxAuw" class="font-mono-num">1157.7 KG</span></div>
+                    <div class="font-bold">MAX WEIGHT FOR BAGGAGE A &amp; B: <span class="font-mono-num">54 KG</span></div>
+                    <div class="font-bold">CG RANGE: <span class="font-mono-num">88.9 CM – 120.14 CM</span></div>
+                </div>
+                <div class="p-3 space-y-1">
+                    <div class="font-bold uppercase text-slate-600 mb-1">Quick Litres → kg Converter (SG 0.72)</div>
+                    <div class="flex items-center gap-2 no-print">
+                        <input id="fuelLtrInput" type="number" step="1" min="0" placeholder="Litres" class="w-28 font-mono-num bg-white border border-slate-300 rounded px-2 py-1 text-right">
+                        <span class="font-bold">L</span>
+                        <span>=</span>
+                        <span id="fuelLtrKgOut" class="font-mono-num font-bold text-slate-900">0.00 kg</span>
+                        <button id="applyFuelLtrBtn" type="button" class="ml-auto px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] cursor-pointer">
+                            Use as Fuel
+                        </button>
+                    </div>
+                    <div class="text-[11px] text-slate-500 pt-1">NOTE: 1 inch = 2.54 cm • 1 lb = 0.454 kg • 1 US Gal = 3.785 L</div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Limit / Safety Alerts -->
+        <div id="alertBox" class="hidden rounded-xl p-3 text-xs sm:text-sm font-semibold border space-y-1"></div>
+
+        <!-- Footer -->
+        <footer class="text-center text-xs text-slate-500 pb-4">
+           chetas mahto
+        </footer>
+    </div>
+
+    <script>
+        // Exact aircraft data from the uploaded Load & Trim sheets
+        const AIRCRAFT_DB = {
+            'VT-AMR': { type: 'C172S', badge: 'VT-AMR (S)', emptyWt: 767.39, emptyArm: 104.90, rWt: 2.5, rArm: 312.42, maxAuw: 1157.7 },
+            'VT-CHI': { type: 'C172S', badge: 'VT-CHI (S)', emptyWt: 767.39, emptyArm: 104.90, rWt: 2.5, rArm: 312.42, maxAuw: 1157.7 },
+            'RCP':    { type: 'C172R', badge: 'RCP (R)',    emptyWt: 786.83, emptyArm: 103.79, rWt: 2.6, rArm: 312.42, maxAuw: 1112.0 },
+            'MRP':    { type: 'C172R', badge: 'MRP (R)',    emptyWt: 780.93, emptyArm: 102.82, rWt: 2.6, rArm: 312.42, maxAuw: 1112.0 }
+        };
+
+        const ARMS = {
+            fuel: 121.92,
+            front: 93.98,
+            rear: 185.42,
+            bagA: 214.30,
+            bagB: 312.42
+        };
+
+        const CG_MIN = 88.9;
+        const CG_MAX = 120.14;
+        const MAX_BAG_AB = 54;
+        const AVGAS_SG = 0.72;
+
+        const el = {
+            aircraftSelect: document.getElementById('aircraftSelect'),
+            typeBadge: document.getElementById('typeBadge'),
+            sheetAcLabel: document.getElementById('sheetAcLabel'),
+            maxAuwDisplay: document.getElementById('maxAuwDisplay'),
+            refMaxAuw: document.getElementById('refMaxAuw'),
+            ewWt: document.getElementById('ewWt'),
+            ewArm: document.getElementById('ewArm'),
+            ewMom: document.getElementById('ewMom'),
+            rwWt: document.getElementById('rwWt'),
+            rwArm: document.getElementById('rwArm'),
+            rwMom: document.getElementById('rwMom'),
+            fuelWt: document.getElementById('fuelWt'),
+            fuelMom: document.getElementById('fuelMom'),
+            frontLH: document.getElementById('frontLH'),
+            frontRH: document.getElementById('frontRH'),
+            frontTotal: document.getElementById('frontTotal'),
+            frontMom: document.getElementById('frontMom'),
+            rearLH: document.getElementById('rearLH'),
+            rearRH: document.getElementById('rearRH'),
+            rearTotal: document.getElementById('rearTotal'),
+            rearMom: document.getElementById('rearMom'),
+            bagA: document.getElementById('bagA'),
+            bagAMom: document.getElementById('bagAMom'),
+            bagB: document.getElementById('bagB'),
+            bagBMom: document.getElementById('bagBMom'),
+            fuelAllow: document.getElementById('fuelAllow'),
+            fuelAllowMom: document.getElementById('fuelAllowMom'),
+            totalWt: document.getElementById('totalWt'),
+            totalMom: document.getElementById('totalMom'),
+            cgDisplay: document.getElementById('cgDisplay'),
+            alertBox: document.getElementById('alertBox'),
+            fuelLtrInput: document.getElementById('fuelLtrInput'),
+            fuelLtrKgOut: document.getElementById('fuelLtrKgOut'),
+            applyFuelLtrBtn: document.getElementById('applyFuelLtrBtn'),
+            clearBtn: document.getElementById('clearBtn')
+        };
+
+        const num = (v) => {
+            const n = parseFloat(v);
+            return isNaN(n) || n < 0 ? 0 : n;
+        };
+
+        function calculate() {
+            const ac = AIRCRAFT_DB[el.aircraftSelect.value];
+
+            // Update aircraft header & fixed rows
+            el.typeBadge.textContent = ac.type;
+            el.sheetAcLabel.textContent = ac.badge;
+            el.maxAuwDisplay.textContent = `${ac.maxAuw.toFixed(1)} kg`;
+            el.refMaxAuw.textContent = `${ac.maxAuw.toFixed(1)} KG`;
+
+            el.ewWt.textContent = ac.emptyWt.toFixed(2);
+            el.ewArm.textContent = ac.emptyArm.toFixed(2);
+            const ewMom = ac.emptyWt * ac.emptyArm;
+            el.ewMom.textContent = ewMom.toFixed(2);
+
+            el.rwWt.textContent = ac.rWt.toFixed(2);
+            el.rwArm.textContent = ac.rArm.toFixed(2);
+            const rwMom = ac.rWt * ac.rArm;
+            el.rwMom.textContent = rwMom.toFixed(2);
+
+            // Variable rows
+            const fuelWt = num(el.fuelWt.value);
+            const fuelMom = fuelWt * ARMS.fuel;
+            el.fuelMom.textContent = fuelMom.toFixed(2);
+
+            const frontWt = num(el.frontLH.value) + num(el.frontRH.value);
+            const frontMom = frontWt * ARMS.front;
+            el.frontTotal.textContent = frontWt.toFixed(2);
+            el.frontMom.textContent = frontMom.toFixed(2);
+
+            const rearWt = num(el.rearLH.value) + num(el.rearRH.value);
+            const rearMom = rearWt * ARMS.rear;
+            el.rearTotal.textContent = rearWt.toFixed(2);
+            el.rearMom.textContent = rearMom.toFixed(2);
+
+            const bagAWt = num(el.bagA.value);
+            const bagAMom = bagAWt * ARMS.bagA;
+            el.bagAMom.textContent = bagAMom.toFixed(2);
+
+            const bagBWt = num(el.bagB.value);
+            const bagBMom = bagBWt * ARMS.bagB;
+            el.bagBMom.textContent = bagBMom.toFixed(2);
+
+            const fuelAllowWt = num(el.fuelAllow.value);
+            const fuelAllowMom = fuelAllowWt * ARMS.fuel;
+            el.fuelAllowMom.textContent = fuelAllowWt > 0 ? `-${fuelAllowMom.toFixed(2)}` : '0.00';
+
+            // Totals (subtracting Fuel Allowance)
+            const totalWt = ac.emptyWt + ac.rWt + fuelWt + frontWt + rearWt + bagAWt + bagBWt - fuelAllowWt;
+            const totalMom = ewMom + rwMom + fuelMom + frontMom + rearMom + bagAMom + bagBMom - fuelAllowMom;
+            const cg = totalWt > 0 ? (totalMom / totalWt) : 0;
+
+            el.totalWt.textContent = `${totalWt.toFixed(2)} kg`;
+            el.totalMom.textContent = totalMom.toFixed(2);
+            const cgInches = cg / 2.54;
+            el.cgDisplay.textContent = `${cg.toFixed(2)} cm (${cgInches.toFixed(2)} in)`;
+
+            // Limit checks
+            const alerts = [];
+            if (totalWt > ac.maxAuw) {
+                alerts.push(`OVERWEIGHT: Total Weight (${totalWt.toFixed(2)} kg) exceeds MAX AUW (${ac.maxAuw.toFixed(1)} kg).`);
+            }
+            if ((bagAWt + bagBWt) > MAX_BAG_AB) {
+                alerts.push(`BAGGAGE LIMIT EXCEEDED: Area A + B (${(bagAWt + bagBWt).toFixed(2)} kg) exceeds ${MAX_BAG_AB} kg.`);
+            }
+            if (cg < CG_MIN || cg > CG_MAX) {
+                alerts.push(`CG OUT OF LIMITS: ${cg.toFixed(2)} cm is outside ${CG_MIN} – ${CG_MAX} cm.`);
+            }
+
+            if (alerts.length) {
+                el.alertBox.className = 'rounded-xl p-3 text-xs sm:text-sm font-semibold border space-y-1 bg-red-50 border-red-300 text-red-900';
+                el.alertBox.innerHTML = alerts.map(a => `<div>• ${a}</div>`).join('');
+                el.cgDisplay.className = 'sheet-cell px-3 py-3 text-right font-mono-num font-extrabold text-lg text-red-700';
+            } else {
+                el.alertBox.className = 'rounded-xl p-3 text-xs sm:text-sm font-semibold border bg-emerald-50 border-emerald-300 text-emerald-900';
+                el.alertBox.textContent = 'WITHIN LIMITS — Weight, Baggage, and C.G. are within POH envelope.';
+                el.cgDisplay.className = 'sheet-cell px-3 py-3 text-right font-mono-num font-extrabold text-lg text-emerald-900';
+            }
+        }
+
+        // Litres converter
+        el.fuelLtrInput.addEventListener('input', () => {
+            const kg = num(el.fuelLtrInput.value) * AVGAS_SG;
+            el.fuelLtrKgOut.textContent = `${kg.toFixed(2)} kg`;
+        });
+        el.applyFuelLtrBtn.addEventListener('click', () => {
+            const kg = num(el.fuelLtrInput.value) * AVGAS_SG;
+            el.fuelWt.value = kg > 0 ? kg.toFixed(2) : '';
+            calculate();
+        });
+
+        // Clear all user inputs
+        el.clearBtn.addEventListener('click', () => {
+            ['fuelWt', 'frontLH', 'frontRH', 'rearLH', 'rearRH', 'bagA', 'bagB', 'fuelAllow', 'fuelLtrInput'].forEach(id => {
+                el[id].value = '';
+            });
+            el.fuelLtrKgOut.textContent = '0.00 kg';
+            calculate();
+        });
+
+        // Bind events
+        ['aircraftSelect', 'fuelWt', 'frontLH', 'frontRH', 'rearLH', 'rearRH', 'bagA', 'bagB', 'fuelAllow'].forEach(id => {
+            el[id].addEventListener('input', calculate);
+            el[id].addEventListener('change', calculate);
+        });
+
+        // Initial render
+        calculate();
+    </script>
+</body>
+</html>
